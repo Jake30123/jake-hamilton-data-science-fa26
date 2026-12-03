@@ -1,0 +1,35 @@
+---
+title: "Final Project"
+author: "Jake Hamilton"
+date: 2026-11-30
+output:
+  github_document:
+    toc: true
+---
+
+```{r setup}
+library(tidyverse)
+
+```
+
+```{r data}
+filename <- "./data/catholic_miracles.csv"
+
+catholic_miracles <- read_csv(filename)
+
+catholic_miracles |> 
+  head(10)
+```
+
+```{r EDA}
+catholic_miracles |>
+  ggplot(
+    aes(
+      x = century,
+      y = category
+    )
+  ) +
+  geom_jitter()
+```
+
+*Purpose*:

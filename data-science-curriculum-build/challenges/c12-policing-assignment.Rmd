@@ -1,7 +1,7 @@
 ---
 title: "Massachusetts Highway Stops"
-author: "(Your name here)"
-date: 2020-
+author: "Jake Hamilton"
+date: 2026-12-03
 output:
   github_document:
     toc: true
@@ -10,17 +10,20 @@ output:
 *Purpose*: In this last challenge we'll focus on using logistic regression to study a large, complicated dataset. Interpreting the results of a model can be challenging---both in terms of the statistics and the real-world reasoning---so we'll get some practice in this challenge.
 
 <!-- include-rubric -->
+
 # Grading Rubric
+
 <!-- -------------------------------------------------- -->
 
 Unlike exercises, **challenges will be graded**. The following rubrics define how you will be graded, both on an individual and team basis.
 
 ## Individual
+
 <!-- ------------------------- -->
 
 | Category | Needs Improvement | Satisfactory |
-|----------|----------------|--------------|
-| Effort | Some task __q__'s left unattempted | All task __q__'s attempted |
+|------------------|-----------------------------|-------------------------|
+| Effort | Some task **q**'s left unattempted | All task **q**'s attempted |
 | Observed | Did not document observations, or observations incorrect | Documented correct observations based on analysis |
 | Supported | Some observations not clearly supported by analysis | All observations clearly supported by analysis (table, graph, etc.) |
 | Assessed | Observations include claims not supported by the data, or reflect a level of certainty not warranted by the data | Observations are appropriately qualified by the quality & relevance of the data and (in)conclusiveness of the support |
@@ -28,42 +31,54 @@ Unlike exercises, **challenges will be graded**. The following rubrics define ho
 | Code Styled | Violations of the [style guide](https://style.tidyverse.org/) hinder readability | Code sufficiently close to the [style guide](https://style.tidyverse.org/) |
 
 ## Submission
+
 <!-- ------------------------- -->
 
 Make sure to commit both the challenge report (`report.md` file) and supporting files (`report_files/` folder) when you are done! Then submit a link to Canvas. **Your Challenge submission is not complete without all files uploaded to GitHub.**
-
 
 *Background*: We'll study data from the [Stanford Open Policing Project](https://openpolicing.stanford.edu/data/), specifically their dataset on Massachusetts State Patrol police stops.
 
 ```{r setup}
 library(tidyverse)
+library(dplyr)
 library(broom)
 ```
 
 # Setup
+
 <!-- -------------------------------------------------- -->
 
-### __q1__ Go to the [Stanford Open Policing Project](https://openpolicing.stanford.edu/data/) page and download the Massachusetts State Police records in `Rds` format. Move the data to your `data` folder and match the `filename` to load the data.
+### **q1** Go to the [Stanford Open Policing Project](https://openpolicing.stanford.edu/data/) page and download the Massachusetts State Police records in `Rds` format. Move the data to your `data` folder and match the `filename` to load the data.
 
 *Note*: An `Rds` file is an R-specific file format. The function `readRDS` will read these files.
 
 ```{r q1-task}
 ## TODO: Download the data, move to your data folder, and load it
-filename <- NA_character_
+filename <- "./data/yg821jf8611_ma_statewide_2020_04_01.rds"
 df_data <- readRDS(filename)
 ```
 
 # EDA
+
 <!-- -------------------------------------------------- -->
 
-### __q2__ Do your "first checks" on the dataset. What are the basic facts about this dataset?
+### **q2** Do your "first checks" on the dataset. What are the basic facts about this dataset?
 
+```{r q2-task}
+df_data |> 
+  summary()
+
+df_data |> 
+  head(10)
+```
 
 **Observations**:
 
 - What are the basic facts about this dataset?
-- (Your responses here)
-- ...
+- The dataset has 24 columns containing different information about traffic stops including basic info like location, stop reason, sex/race of stopped person, and date.
+- The dataset also includes information about the vehicle that was stopped like registration.
+- There are 3,416,238 different traffic stops recorded in this data.
+- N/A is an option for why the stop happened...? I wonder if that means the cop just found someone on the side of the road or if they chose not to report why they stopped someone.
 
 Note that we have both a `subject_race` and `race_Raw` column. There are a few possibilities as to what `race_Raw` represents:
 
@@ -72,25 +87,63 @@ Note that we have both a `subject_race` and `race_Raw` column. There are a few p
 
 Let's try to distinguish between these two possibilities.
 
-### __q3__ Check the set of factor levels for `subject_race` and `raw_Race`. What do you note about overlap / difference between the two sets?
+### **q3** Check the set of factor levels for `subject_race` and `raw_Race`. What do you note about overlap / difference between the two sets?
 
 ```{r q3-task}
 ## TODO: Determine the factor levels for subject_race and raw_Race
+levels(
+  factor(
+    df_data$subject_race
+  )
+)
+levels(
+  factor(
+    df_data$raw_Race
+  )
+)
 ```
 
 **Observations**:
 
 - What are the unique values for `subject_race`?
+  - Asian/Pacific Islander
+  - Black
+  - Hispanic
+  - White
+  - Other
+  - Unknown
 - What are the unique values for `raw_Race`?
+  - A (only two of these appear so maybe a typo)
+  - American Indian or Alaskan Native
+  - Asian or Pacific Islander
+  - Black
+  - Hispanic
+  - Middle Easter or East Indian (South Asian)
+  - None
+  - White
 - What is the overlap between the two sets?
+  - Black
+  - Hispanic
+  - White
+  - There are other partial matches like other/none/unknown but it is not a direct match
 - What is the difference between the two sets?
+  - American Indian / Alaskan Native, Middle Easter or East Indian, None only exist in race_Raw
+  - Other and Unknown only exist in subject_race
 
-### __q4__ Check whether `subject_race` and `raw_Race` match for a large fraction of cases. Which of the two hypotheses above is most likely, based on your results?
+### **q4** Check whether `subject_race` and `raw_Race` match for a large fraction of cases. Which of the two hypotheses above is most likely, based on your results?
 
 *Note*: Just to be clear, I'm *not* asking you to do a *statistical* hypothesis test.
 
 ```{r q4-task}
 ## TODO: Devise your own way to test the hypothesis posed above.
+total_match <- df_data |> 
+  summarize(
+    total = sum(
+      tolower(subject_race) == tolower(raw_Race), 
+      na.rm = TRUE)
+    ) |> 
+  pull(total)
+total_match / length(df_data$raw_Race)
 ```
 
 **Observations**
@@ -102,31 +155,71 @@ Between the two hypotheses:
 
 which is most plausible, based on your results?
 
-- (Your response here)
+- The data shows that in 94% of cases race_Raw matches subject_race. Therefore, it makes logical sense that the two columns are different variations on the race of the person being stopped. The odds that the race of the officer and subject are the same 94% of the time seems almost impossible.
 
 ## Vis
+
 <!-- ------------------------- -->
 
-### __q5__ Compare the *arrest rate*---the fraction of total cases in which the subject was arrested---across different factors. Create as many visuals (or tables) as you need, but make sure to check the trends across all of the `subject` variables. Answer the questions under *observations* below.
+### **q5** Compare the *arrest rate*---the fraction of total cases in which the subject was arrested---across different factors. Create as many visuals (or tables) as you need, but make sure to check the trends across all of the `subject` variables. Answer the questions under *observations* below.
 
 (Note: Create as many chunks and visuals as you need)
 
+```{r q5-plot1}
+df_data |>
+  group_by(subject_race) |>
+  summarize(
+    arrest_rate = mean(arrest_made, na.rm = TRUE)
+  ) |>
+  ggplot(
+    aes(
+      x = subject_race, 
+      y = arrest_rate)
+    ) +
+  geom_point()
+
+df_data |>
+  group_by(subject_sex) |>
+  summarize(
+    arrest_rate = mean(arrest_made, na.rm = TRUE)
+  ) |>
+  ggplot(
+    aes(
+      x = subject_sex, 
+      y = arrest_rate)
+  ) +
+  geom_point()
+
+df_data |>
+  group_by(subject_age) |>
+  summarize(
+    arrest_rate = mean(arrest_made, na.rm = TRUE)
+  ) |>
+  ggplot(
+    aes(
+      x = subject_age, 
+      y = arrest_rate)
+  ) +
+  geom_point()
+  
+```
 
 **Observations**:
 
 - How does `arrest_rate` tend to vary with `subject_age`?
-  - (Your response here)
+  - Until about 28-30 there is a positive correlation but after around 30 years old there is a negative correlation between age and arrest rate.
 - How does `arrest_rate` tend to vary with `subject_sex`?
-  - (Your response here)
+  - The arrest rate for women is about half of what it is for men. It's lowest for NA but it's hard to tell what that point represents.
 - How does `arrest_rate` tend to vary with `subject_race`?
-  - (Your response here)
+  - Hispanic folks have the highest change of being arrested, more than double that of white people. Black people are the second most likely to be arrested with "other" coming in third, white fourth, and asian/pacific islander in fifth and unkown in last.
 
 # Modeling
+
 <!-- -------------------------------------------------- -->
 
 We're going to use a model to study the relationship between `subject` factors and arrest rate, but first we need to understand a bit more about *dummy variables*
 
-### __q6__ Run the following code and interpret the regression coefficients. Answer the the questions under *observations* below.
+### **q6** Run the following code and interpret the regression coefficients. Answer the the questions under *observations* below.
 
 ```{r q6-task}
 ## NOTE: No need to edit; inspect the estimated model terms.
@@ -147,9 +240,9 @@ fit_q6 %>% tidy()
 **Observations**:
 
 - Which `subject_race` levels are included in fitting the model?
-  - (Your response here)
+  - Hispanic, White, and Black
 - Which `subject_race` levels have terms in the model?
-  - (Your response here)
+  - White and Hispanic
 
 You should find that each factor in the model has a level *missing* in its set of terms. This is because R represents factors against a *reference level*: The model treats one factor level as "default", and each factor model term represents a change from that "default" behavior. For instance, the model above treats `subject_sex==male` as the reference level, so the `subject_sexfemale` term represents the *change in probability* of arrest due to a person being female (rather than male).
 
@@ -157,48 +250,119 @@ The this reference level approach to coding factors is necessary for [technical 
 
 By default `glm` uses the first factor level present as the reference level. Therefore we can use `mutate(factor = fct_relevel(factor, "desired_level"))` to set our `"desired_level"` as the reference factor.
 
-### __q7__ Re-fit the logistic regression from q6 setting `"white"` as the reference level for `subject_race`. Interpret the the model terms and answer the questions below.
+### **q7** Re-fit the logistic regression from q6 setting `"white"` as the reference level for `subject_race`. Interpret the the model terms and answer the questions below.
 
 ```{r q7-task}
 ## TODO: Re-fit the logistic regression, but set "white" as the reference
 ## level for subject_race
 
+fit_q7 <-
+  glm(
+    formula = arrest_made ~ subject_age + subject_race + subject_sex,
+    data = df_data %>%
+      mutate(subject_race = fct_relevel(subject_race, "white")) |> 
+      filter(
+        !is.na(arrest_made),
+        subject_race %in% c("white", "black", "hispanic")
+      ),
+    family = "binomial"
+  )
+
 fit_q7 %>% tidy()
+
 ```
 
 **Observations**:
 
 - Which `subject_race` level has the highest probability of being arrested, according to this model? Which has the lowest probability?
-  - (Your response here)
+  - Hispanic has the highest, white has the lowest.
 - What could explain this difference in probabilities of arrest across race? List **multiple** possibilities.
-  - (Your response here)
+  - Racial bias in police officers
+  - Racial demographics in arrest areas
+  - Number of cops in certain areas compared to others (e.g. more cops in predominantly black areas or something)
+  - Total number of stops performed for a given race
+  - Gender breakdown of stops by race
 - Look at the set of variables in the dataset; do any of the columns relate to a potential explanation you listed?
-  - (Your response here)
+  - Yes, I can see if there is a correlation between certain locations and races or genders and races as well as the total number of stops.
 
 One way we can explain differential arrest rates is to include some measure indicating the presence of an arrestable offense. We'll do this in a particular way in the next task.
 
-### __q8__ Re-fit the model using a factor indicating the presence of contraband in the subject's vehicle. Answer the questions under *observations* below.
+### **q8** Re-fit the model using a factor indicating the presence of contraband in the subject's vehicle. Answer the questions under *observations* below.
 
 ```{r q8-task}
 ## TODO: Repeat the modeling above, but control for whether contraband was found
 ## during the police stop
+fit_q8 <-
+  glm(
+    formula = arrest_made ~ subject_age + subject_race + subject_sex + contraband_found,
+    data = df_data %>%
+      mutate(subject_race = fct_relevel(subject_race, "white")) |> 
+      filter(
+        !is.na(arrest_made),
+        subject_race %in% c("white", "black", "hispanic")
+      ),
+    family = "binomial"
+  )
+
 fit_q8 %>% tidy()
 ```
 
 **Observations**:
 
 - How does controlling for found contraband affect the `subject_race` terms in the model?
-  - (Your response here)
+  - Controlling for contraband reveals that Black people may be arrested at a statistically similar rate to White people when controlling for the presence of "contraband".
+  - Hispanic people are still more likely to be arrested to a statistically significant degree.
 - What does the *finding of contraband* tell us about the stop? What does it *not* tell us about the stop?
-  - (Your response here)
+  - Finding of contraband implies that contraband was looked for. Many traffic stops have NA in contraband found, therefore true and false is only populated if a search occurs most likely. What it doesn't tell us is what the contraband is, how much of it was there, what even counts as contraband or anything else like that. What is immediatly visible to the officer? What prompted the search?
 
-### __q9__ Go deeper: Pose at least one more question about the data and fit at least one more model in support of answering that question.
+### **q9** Go deeper: Pose at least one more question about the data and fit at least one more model in support of answering that question.
+
+Question: How does race correlate with if a search was performed?
+
+```{r q9-task}
+fit_q9 <-
+  glm(
+    formula = search_performed ~ subject_race + subject_sex + subject_age,
+    data = df_data |>
+      mutate(
+        search_performed = !is.na(contraband_found),
+        subject_race = fct_relevel(subject_race, "white")
+      ) |>
+      filter(
+        !is.na(arrest_made),
+        subject_race %in% c("white", "black", "hispanic")
+      ),
+    family = "binomial"
+  )
+
+fit_q9 |> tidy()
+
+fit_q9_1 <-
+  glm(
+    formula = subject_sex ~ subject_race,
+    data = df_data |>
+      mutate(
+        search_performed = !is.na(contraband_found),
+        subject_sex = fct_relevel(subject_sex, "male")
+      ) |>
+      filter(
+        !is.na(arrest_made),
+        subject_race %in% c("white", "black", "hispanic")
+      ),
+    family = "binomial"
+  )
+
+fit_q9_1 |> tidy()
+```
 
 **Observations**:
 
-- Document your question and findings
+- Hispanic and black individuals are much more likely to be searched than white folks, so the point about contraband masking the racial issue may hold some weight.
+- Women have a much lower rate of being searched for contraband.
+- Furthermore, compared to White people, more of the stops of Hispanic and Black people are men, and men have a higher arrest rate and contraband search rate. This adds complexity to the purely race based argument.
 
 ## Further Reading
+
 <!-- -------------------------------------------------- -->
 
 - Stanford Open Policing Project [findings](https://openpolicing.stanford.edu/findings/).

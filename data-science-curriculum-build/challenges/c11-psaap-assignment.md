@@ -164,34 +164,51 @@ various locations along the RADIATED SECTION.
 ``` r
 ## TODO: Perform your initial checks
 df_psaap |> 
-  head(20)
+  summary()
 ```
 
-    ## # A tibble: 20 × 22
-    ##        x   idx     L      W   U_0    N_p    k_f   T_f rho_f    mu_f  lam_f  C_fp
-    ##    <dbl> <dbl> <dbl>  <dbl> <dbl>  <dbl>  <dbl> <dbl> <dbl>   <dbl>  <dbl> <dbl>
-    ##  1  0.25     1 0.190 0.0342  1.86 1.60e6 0.0832  300. 1.16  1.52e-5 0.0316 1062.
-    ##  2  0.25     2 0.151 0.0464  2.23 2.22e6 0.111   243. 1.13  1.84e-5 0.0259 1114.
-    ##  3  0.25     3 0.169 0.0398  2.04 1.71e6 0.0867  290. 1.10  2.18e-5 0.0349  952.
-    ##  4  0.25     4 0.135 0.0325  2.45 2.08e6 0.121   358. 1.23  2.23e-5 0.0370  998.
-    ##  5  0.25     5 0.201 0.0441  1.70 1.95e6 0.0904  252. 1.44  2.28e-5 0.0356  937.
-    ##  6  0.25     6 0.160 0.0379  1.96 1.82e6 0.0798  280. 0.964 2.13e-5 0.0249 1224.
-    ##  7  0.25     7 0.179 0.0360  2.36 2.36e6 0.102   261. 1.40  2.03e-5 0.0322  813.
-    ##  8  0.25     8 0.143 0.0488  2.15 1.57e6 0.0982  270. 1.02  1.98e-5 0.0329  967.
-    ##  9  0.25     9 0.184 0.0419  2.58 2.18e6 0.107   322. 1.07  1.56e-5 0.0292 1186.
-    ## 10  0.25    10 0.147 0.0336  1.79 1.68e6 0.0942  333. 1.04  1.80e-5 0.0280  826.
-    ## 11  0.25    11 0.165 0.0456  1.83 2.04e6 0.116   345. 1.33  1.67e-5 0.0286 1167.
-    ## 12  0.25    12 0.131 0.0392  2.19 1.91e6 0.0829  370. 1.37  1.93e-5 0.0244 1079.
-    ## 13  0.25    13 0.195 0.0320  2.00 1.79e6 0.111   311. 1.48  2.08e-5 0.0264 1096.
-    ## 14  0.25    14 0.155 0.0433  2.40 2.32e6 0.0864  299. 1.19  1.89e-5 0.0275 1149.
-    ## 15  0.25    15 0.174 0.0372  1.67 1.53e6 0.120   242. 0.990 1.59e-5 0.0310  839.
-    ## 16  0.25    16 0.139 0.0354  1.93 2.12e6 0.0901  288. 1.29  1.63e-5 0.0298  894.
-    ## 17  0.25    17 0.187 0.0480  2.31 1.63e6 0.0795  356. 1.26  1.71e-5 0.0239 1013.
-    ## 18  0.25    18 0.149 0.0412  2.11 1.98e6 0.102   251. 1.17  2.34e-5 0.0254 1131.
-    ## 19  0.25    19 0.167 0.0348  2.54 1.86e6 0.0979  278. 1.14  1.75e-5 0.0335  853.
-    ## 20  0.25    20 0.133 0.0471  1.76 1.74e6 0.106   259. 1.11  1.53e-5 0.0304 1205.
-    ## # ℹ 10 more variables: rho_p <dbl>, d_p <dbl>, C_pv <dbl>, h <dbl>, I_0 <dbl>,
-    ## #   eps_p <dbl>, avg_q <dbl>, avg_T <dbl>, rms_T <dbl>, T_norm <dbl>
+    ##        x               idx           L                W          
+    ##  Min.   :0.2500   Min.   : 1   Min.   :0.1292   Min.   :0.03198  
+    ##  1st Qu.:0.4375   1st Qu.: 9   1st Qu.:0.1448   1st Qu.:0.03539  
+    ##  Median :0.6250   Median :18   Median :0.1623   Median :0.03983  
+    ##  Mean   :0.6250   Mean   :18   Mean   :0.1631   Mean   :0.04022  
+    ##  3rd Qu.:0.8125   3rd Qu.:27   3rd Qu.:0.1819   3rd Qu.:0.04482  
+    ##  Max.   :1.0000   Max.   :35   Max.   :0.2009   Max.   :0.04960  
+    ##       U_0             N_p               k_f               T_f       
+    ##  Min.   :1.667   Min.   :1527347   Min.   :0.07954   Min.   :241.9  
+    ##  1st Qu.:1.846   1st Qu.:1707729   1st Qu.:0.08674   1st Qu.:262.3  
+    ##  Median :2.075   Median :1909414   Median :0.09822   Median :291.4  
+    ##  Mean   :2.094   Mean   :1929614   Mean   :0.09964   Mean   :298.3  
+    ##  3rd Qu.:2.340   3rd Qu.:2154872   3rd Qu.:0.11123   3rd Qu.:331.7  
+    ##  Max.   :2.583   Max.   :2387055   Max.   :0.12360   Max.   :370.5  
+    ##      rho_f             mu_f               lam_f              C_fp       
+    ##  Min.   :0.9637   Min.   :1.519e-05   Min.   :0.02393   Min.   : 813.2  
+    ##  1st Qu.:1.0728   1st Qu.:1.672e-05   1st Qu.:0.02642   1st Qu.: 922.2  
+    ##  Median :1.1943   Median :1.893e-05   Median :0.02976   Median :1013.4  
+    ##  Mean   :1.2059   Mean   :1.902e-05   Mean   :0.03033   Mean   :1025.0  
+    ##  3rd Qu.:1.3358   3rd Qu.:2.126e-05   3rd Qu.:0.03352   3rd Qu.:1131.3  
+    ##  Max.   :1.4871   Max.   :2.340e-05   Max.   :0.03762   Max.   :1262.9  
+    ##      rho_p            d_p                 C_pv             h       
+    ##  Min.   : 7159   Min.   :8.497e-06   Min.   :362.2   Min.   :4569  
+    ##  1st Qu.: 8053   1st Qu.:9.493e-06   1st Qu.:413.9   1st Qu.:5134  
+    ##  Median : 9058   Median :1.061e-05   Median :462.5   Median :5830  
+    ##  Mean   : 9144   Mean   :1.068e-05   Mean   :464.8   Mean   :5820  
+    ##  3rd Qu.:10339   3rd Qu.:1.185e-05   3rd Qu.:516.9   3rd Qu.:6414  
+    ##  Max.   :11128   Max.   :1.308e-05   Max.   :565.0   Max.   :7056  
+    ##       I_0              eps_p            avg_q             avg_T      
+    ##  Min.   :5664363   Min.   :0.3193   Min.   : 335025   Min.   :291.4  
+    ##  1st Qu.:6363488   1st Qu.:0.3540   1st Qu.: 619232   1st Qu.:423.0  
+    ##  Median :6943899   Median :0.3958   Median : 689560   Median :491.3  
+    ##  Mean   :7095833   Mean   :0.4018   Mean   : 777490   Mean   :513.0  
+    ##  3rd Qu.:7953745   3rd Qu.:0.4427   3rd Qu.: 978892   3rd Qu.:582.3  
+    ##  Max.   :8849196   Max.   :0.4950   Max.   :1498542   Max.   :938.2  
+    ##      rms_T           T_norm      
+    ##  Min.   :3.387   Min.   :0.1215  
+    ##  1st Qu.:4.937   1st Qu.:0.3889  
+    ##  Median :5.698   Median :0.6328  
+    ##  Mean   :5.961   Mean   :0.7360  
+    ##  3rd Qu.:6.948   3rd Qu.:0.9795  
+    ##  Max.   :9.254   Max.   :2.2840
 
 ``` r
 df_psaap |> 
@@ -222,6 +239,27 @@ df_psaap |>
     ## $ avg_T  <dbl> 485.0239, 291.3887, 401.6959, 447.3889, 392.5981, 401.3814, 360…
     ## $ rms_T  <dbl> 7.613507, 4.185764, 5.612525, 4.475737, 6.945722, 7.579457, 4.1…
     ## $ T_norm <dbl> 0.6158335, 0.1980487, 0.3859864, 0.2507726, 0.5585543, 0.434322…
+
+``` r
+df_psaap |> 
+  head(10)
+```
+
+    ## # A tibble: 10 × 22
+    ##        x   idx     L      W   U_0    N_p    k_f   T_f rho_f    mu_f  lam_f  C_fp
+    ##    <dbl> <dbl> <dbl>  <dbl> <dbl>  <dbl>  <dbl> <dbl> <dbl>   <dbl>  <dbl> <dbl>
+    ##  1  0.25     1 0.190 0.0342  1.86 1.60e6 0.0832  300. 1.16  1.52e-5 0.0316 1062.
+    ##  2  0.25     2 0.151 0.0464  2.23 2.22e6 0.111   243. 1.13  1.84e-5 0.0259 1114.
+    ##  3  0.25     3 0.169 0.0398  2.04 1.71e6 0.0867  290. 1.10  2.18e-5 0.0349  952.
+    ##  4  0.25     4 0.135 0.0325  2.45 2.08e6 0.121   358. 1.23  2.23e-5 0.0370  998.
+    ##  5  0.25     5 0.201 0.0441  1.70 1.95e6 0.0904  252. 1.44  2.28e-5 0.0356  937.
+    ##  6  0.25     6 0.160 0.0379  1.96 1.82e6 0.0798  280. 0.964 2.13e-5 0.0249 1224.
+    ##  7  0.25     7 0.179 0.0360  2.36 2.36e6 0.102   261. 1.40  2.03e-5 0.0322  813.
+    ##  8  0.25     8 0.143 0.0488  2.15 1.57e6 0.0982  270. 1.02  1.98e-5 0.0329  967.
+    ##  9  0.25     9 0.184 0.0419  2.58 2.18e6 0.107   322. 1.07  1.56e-5 0.0292 1186.
+    ## 10  0.25    10 0.147 0.0336  1.79 1.68e6 0.0942  333. 1.04  1.80e-5 0.0280  826.
+    ## # ℹ 10 more variables: rho_p <dbl>, d_p <dbl>, C_pv <dbl>, h <dbl>, I_0 <dbl>,
+    ## #   eps_p <dbl>, avg_q <dbl>, avg_T <dbl>, rms_T <dbl>, T_norm <dbl>
 
 **Observations**:
 
@@ -278,13 +316,11 @@ df_psaap |>
       y = T_norm
     )
   ) +
-  geom_point() +
-  stat_summary(
-    fun = mean,
-    geom = "point",
-    shape = 18,
-    size = 4,
-    color = "blue"
+  geom_line(
+    aes(
+      group = idx,
+      color = idx
+    )
   )
 ```
 
@@ -439,7 +475,7 @@ df_psaap |>
   - The other columns (avg_T, avg_q, rms_T) area all model outputs and
     thus should not be used as predictors because they are results.
 - Which inputs are *statistically significant*, according to the model?
-  - x, L, W, U_0, d_p, l_0
+  - x, L, W, U_0, C_fp, d_p, l_0
 - What is the regression coefficient for `x`? What about the regression
   coefficient for `T_f`?
   - x’s coefficient is 1.018, T_f’s is -3.79\*10^-4
@@ -456,12 +492,13 @@ df_psaap |>
   the output `T_norm`; so they are all “significant” in that sense. What
   does this tell us about the limitations of statistical significance
   for interpreting regression coefficients?
-  - It means that at the end of the day the math is just math. It is an
-    optimization problem without the context of physics and only with
-    the context of that dataset. The range of trials and the variables
-    included among many other things determine how much we can trust the
-    statistical significance of inputs, and how much that trust can be
-    generalized past the dataset.
+  - It tells us that statistical significance is just one measure of the
+    effects of a variable. Statistical significance is a high threshold
+    of so in a signal with a lot of noise and a variable that has a
+    small effect on the slope, statistical tests may not be able to
+    capture it’s effect as well. It means that a variable is useless or
+    completely neutral just because it doesn’t meet the threshold of
+    statistical significance.
 
 ## Contrasting CI and PI
 
@@ -788,9 +825,14 @@ accuracy
   - But in all seriousness, I would suggest they build a model that can
     account for non-linear terms. We can see in the higher actual T_norm
     values our model falls apart.
-  - I would also reccomend the team do lots of testing before putting
+  - I would also recommend the team do lots of testing before putting
     this product out into the world, 80% probability means 1 in 5 runs
     could be outside of those limits.
+  - Another possible option would be to raise the the probability level
+    to 95 or 99%. This will allow the designers to have a better sense
+    of the real world range of values the device may encounter. By
+    having wider error bars we can be more confident that if we design
+    to the max of that error, our device will be more reliable.
 
 *Bonus*: One way you could take this analysis further is to recommend
 which other variables the design team should tightly control. You could

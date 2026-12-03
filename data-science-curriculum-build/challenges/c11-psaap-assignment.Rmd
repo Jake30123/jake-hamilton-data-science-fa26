@@ -22,7 +22,7 @@ Unlike exercises, **challenges will be graded**. The following rubrics define ho
 <!-- ------------------------- -->
 
 | Category | Needs Improvement | Satisfactory |
-|----|----|----|
+|------------------------|------------------------|------------------------|
 | Effort | Some task **q**'s left unattempted | All task **q**'s attempted |
 | Observed | Did not document observations, or observations incorrect | Documented correct observations based on analysis |
 | Supported | Some observations not clearly supported by analysis | All observations clearly supported by analysis (table, graph, etc.) |
@@ -75,9 +75,12 @@ df_psaap <- read_csv(filename_psaap)
 ```{r q1-task}
 ## TODO: Perform your initial checks
 df_psaap |> 
-  head(20)
+  summary()
 df_psaap |> 
   glimpse()
+df_psaap |> 
+  head(10)
+
 ```
 
 **Observations**:
@@ -129,13 +132,11 @@ df_psaap |>
       y = T_norm
     )
   ) +
-  geom_point() +
-  stat_summary(
-    fun = mean,
-    geom = "point",
-    shape = 18,
-    size = 4,
-    color = "blue"
+  geom_line(
+    aes(
+      group = idx,
+      color = idx
+    )
   )
   
   
@@ -223,7 +224,7 @@ df_psaap |>
   - idx is ecluded because it is metadata and thus should not be a predictor.
   - The other columns (avg_T, avg_q, rms_T) area all model outputs and thus should not be used as predictors because they are results.
 - Which inputs are *statistically significant*, according to the model?
-  - x, L, W, U_0, d_p, l_0
+  - x, L, W, U_0, C_fp, d_p, l_0
 - What is the regression coefficient for `x`? What about the regression coefficient for `T_f`?
   - x's coefficient is 1.018, T_f's is -3.79\*10\^-4
 - What is the standard deviation of `x` in `df_psaap`? What about the standard deviation of `T_f`?
@@ -231,7 +232,7 @@ df_psaap |>
 - How do these standard deviations relate to the regression coefficients for `x` and `T_f`?
   - x does not vary that much but T_f is all over the place. This can lead to difficulty in extracting trends from the noise. x generally stays within certain bounds and is thus more predictable, while T_f's "general bounds" are orders of magnitude higher.
 - Note that literally *all* of the inputs above have *some* effect on the output `T_norm`; so they are all "significant" in that sense. What does this tell us about the limitations of statistical significance for interpreting regression coefficients?
-  - It means that at the end of the day the math is just math. It is an optimization problem without the context of physics and only with the context of that dataset. The range of trials and the variables included among many other things determine how much we can trust the statistical significance of inputs, and how much that trust can be generalized past the dataset.
+  - It tells us that statistical significance is just one measure of the effects of a variable. Statistical significance is a high threshold of so in a signal with a lot of noise and a variable that has a small effect on the slope, statistical tests may not be able to capture it's effect as well. It means that a variable is useless or completely neutral just because it doesn't meet the threshold of statistical significance.
 
 ## Contrasting CI and PI
 
@@ -455,7 +456,8 @@ accuracy
 - Are there any other recommendations you would provide?
   - Train a better model :)
   - But in all seriousness, I would suggest they build a model that can account for non-linear terms. We can see in the higher actual T_norm values our model falls apart.
-  - I would also reccomend the team do lots of testing before putting this product out into the world, 80% probability means 1 in 5 runs could be outside of those limits.
+  - I would also recommend the team do lots of testing before putting this product out into the world, 80% probability means 1 in 5 runs could be outside of those limits.
+  - Another possible option would be to raise the the probability level to 95 or 99%. This will allow the designers to have a better sense of the real world range of values the device may encounter. By having wider error bars we can be more confident that if we design to the max of that error, our device will be more reliable.
 
 *Bonus*: One way you could take this analysis further is to recommend which other variables the design team should tightly control. You could do this by fixing values in `df_design` and adding them to the model. An exercise you could carry out would be to systematically test the variables to see which ones the design team should more tightly control.
 

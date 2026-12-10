@@ -18,8 +18,37 @@ filename <- "./data/catholic_miracles.csv"
 catholic_miracles <- read_csv(filename)
 
 catholic_miracles |> 
-  head(10)
+  summary()
+
+
+
 ```
+
+**Data Set Background:**
+
+The data was scraped from three primary source websites: [MiracleHunter.com](https://www.miraclehunter.com/), the [Carlo Acutis Eucharistic Miracles Exhibition](https://www.miracolieucaristici.org/), and the [Official Lourdes Sanctuary](https://www.lourdes-france.com/). It was posted in the [tidytuesday ](https://github.com/rfordatascience/tidytuesday/tree/main/data/2026/2026-12-01)github repo by[ johnthegeek](https://github.com/jonthegeek). It is not a fully comprehensive list of all miracles as some are not reported on these websites or are lost to time but it provides a general sense. It starts in the year 1 CE and ends in 2018.
+
+**Variables:**
+
+- Event_ID, basically just a counter of the type of miracles in chronological order
+
+- Category: one of 6 miracle types
+
+- City
+
+- Country
+
+- Person involved (person who experienced the miracle)
+
+- Title (title of person experiencing the miracle)
+
+- Details (notes about the miracle)
+
+- Approval status (did the catholic church approve this is a miracle + notes)
+
+- Source reference (where the data was scraped from)
+
+# EDA
 
 ```{r EDA}
 catholic_miracles |>
@@ -29,7 +58,163 @@ catholic_miracles |>
       y = category
     )
   ) +
-  geom_jitter()
+  geom_jitter() + 
+  geom_vline(
+    xintercept = 19.54,
+    linetype = "dashed",
+  ) + 
+  annotate(
+    "text",
+    x = 21.1,
+    y = 2.2,
+    angle = 72,
+    label = "Immaculate Conception"
+  ) + 
+  geom_vline(
+    xintercept = 0.33,
+    linetype = "dashed",
+  ) +
+  annotate(
+    "text",
+    x = 1.33,
+    y = 2.5,
+    angle = 72,
+    label = "Death of Christ"
+  )
 ```
 
-*Purpose*:
+Observations:
+
+1.  No Lourdes healing miracles appear until about the 18th century.
+2.  No incorrupt body miracles appear until about the 11th century.
+3.  Marian apparitions appear to be the most common miracles but come in spurts.
+4.  The number of Marian Apparitions after the Catholic church declares the dogma of immaculate conception skyrockets.
+5.  General miracles also happen much more frequently right after the death of christ.
+
+```{r}
+
+miracles_per_year <- catholic_miracles |> 
+  count(year, name = "miracles") |>
+  complete(
+    year = full_seq(year, 1), 
+    fill = list(miracles = 0)
+    )
+
+miracles_per_year |> 
+  ggplot(
+    aes(
+      x = year, 
+      y = miracles
+      )
+    ) +
+  geom_line() +
+  labs(
+    title = "Miracles per year", 
+    x = "Year", 
+    y = "Miracles per year"
+    ) +
+  theme_minimal()
+```
+
+Observations:
+
+1.  Data is really spiky, some years have no miracles, data should be smoothed in further graphs.
+2.  From about 0 CE to \~1000 CE miracles were incredibly uncommon. After \~1000 there is a pretty steady upward trend until the modern day.
+3.  The most miracles experienced in 1 year happened almost right after the death of christ and the second most is almost 2000 years later in the late 1900s.
+
+```{r}
+miracles_approved <- catholic_miracles |>
+  mutate(approved = if_else(
+    str_detect(coalesce(approval_status, ""), 
+               regex("approved", ignore_case = TRUE)),
+    "Approved", "Not approved"
+  ))
+
+miracles_approved |>
+  mutate(decade = floor(year / 5) * 5) |>
+  count(
+    decade, 
+    approved, 
+    name = "miracles"
+    ) |>
+  complete(
+    decade = seq(min(decade), 
+                 max(decade), 5), 
+    approved,
+           fill = list(miracles = 0)
+    ) |>
+  ggplot(
+    aes(
+      x = decade, 
+      y = miracles, 
+      colour = approved)
+    ) +
+  xlim(1500,2000) +
+  geom_line() +
+  geom_vline(
+    xintercept = c(1854, 1870, 1950, 1962, 1983),
+    linewidth = 1,
+    alpha = 0.2
+    
+  )
+  labs(
+    title = "Approved vs Unnaproved Miracles by Half-Decade",
+       x = "Year", 
+       y = "Miracles per decade", 
+       colour = NULL
+    ) +
+  theme_minimal() 
+  
+  # Dogma Changes:
+  # Immaculate Conception (1854)
+  # Papal Infalability (1870)
+  # Assumption of Mary (1950)
+  # Major Catholic Church Reforms (1963-5)
+  # Revised Code of Cannon Law (1983)
+
+```
+
+Observations:
+
+1.  Dogma changes, especially related to the virgin mary, have an incredibly large effect on the number of reported miracles.
+2.  Dogma changes appear to also allign with fewer approved miracles.
+3.  General upheaval seems to lead to more religious activity.
+
+## Miracles vs World Prosperity
+
+World GDP per person (2011 dollars) from the Maddison Project Database 2023. Data before 1820 is sparse and usually an educated guess.
+
+```{r prosperity}
+world_gdp <- read_csv("./data/world_gdppc.csv")
+
+miracles_50 <- catholic_miracles |>
+  filter(!is.na(year)) |>
+  count(year = floor(year / 10) * 10, name = "value") |>
+  complete(year = full_seq(year, 10), fill = list(value = 0)) |>
+  mutate(measure = "Miracles per decade")
+
+gdp <- world_gdp |>
+  transmute(year, value = gdppc, measure = "World GDP per person (2011 $)")
+
+bind_rows(miracles_50, gdp) |>
+  filter(year >= 1500) |>
+  ggplot(
+    aes(
+      x = year,
+      y = value
+    )
+  ) +
+  geom_line() +
+  geom_point(size = 0.5) +
+  facet_wrap(
+    ~ measure,
+    ncol = 1,
+    scales = "free_y"
+  ) +
+  labs(
+    title = "Catholic miracles and world prosperity since 1500",
+    x = "Year",
+    y = NULL
+  ) +
+  theme_minimal()
+```

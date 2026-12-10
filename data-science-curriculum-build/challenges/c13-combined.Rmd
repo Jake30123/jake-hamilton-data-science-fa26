@@ -1,0 +1,682 @@
+---
+title: "c13-compiled"
+author: "Jake Hamilton & Luca Odio"
+date: "2026-12-10"
+output: html_document
+---
+
+```{r}
+library(tidyverse)
+library(dplyr)
+library(maps)
+library(viridis)
+```
+
+```{r access data}
+
+# import data from downloaded csv
+# MENTION SOURCE N SUCH
+
+filename_miracles <- "./data/catholic_miracles.csv"
+df_miracles <- read_csv(filename_miracles, show_col_types = FALSE)
+catholic_miracles <- read_csv(filename_miracles, show_col_types = FALSE)
+
+# source: https://www.theguardian.com/news/datablog/2013/feb/13/popes-full-list#data
+# http://www.ecatholic2000.com/papal/pope.shtml
+filename_popes <- "./data/papacy_data.csv"
+df_popes <- read_csv(filename_popes, show_col_types = FALSE) %>%
+  rename(Start_date = `Start date`, End_year = `End date`) %>%
+  # the footer rows (source URL) make Start_date read as text; they become NA
+  mutate(Start_date = suppressWarnings(as.numeric(Start_date))) %>%
+  filter(!is.na(Start_date)) %>%
+  # the current pope has no end date; 2018 is the last year of the miracle data
+  mutate(End_year = replace_na(End_year, 2018))
+```
+
+```{r}
+# consider extra data cleaning / categorization
+
+# tag as approved (any type) vs not
+df_miracles_app <-
+  df_miracles %>%
+  mutate(approved = grepl("approve", str_to_lower(approval_status)))
+
+head(df_miracles_app)
+```
+
+**Data Set Background:**
+
+This is a [tidytuesday](https://github.com/rfordatascience/tidytuesday/tree/main/data/2026/2026-12-01) dataset by [johnthegeek](https://github.com/jonthegeek). It is not a fully comprehensive list of all miracles as some are not reported on these websites or are lost to time but it provides a general sense. It starts in the year 1 CE and ends in 2018. The data was scraped from three primary source websites: [MiracleHunter.com](https://www.miraclehunter.com/), the [Carlo Acutis Eucharistic Miracles Exhibition](https://www.miracolieucaristici.org/), and the [Official Lourdes Sanctuary](https://www.lourdes-france.com/).
+
+There were only 6 miracles categories used in this dataset. While the 6 used are generally accepted by the catholic church, there are other types that are not as well defined. For example, Jesus performed miracles of healing, moses parted the red sea. These types of one-off miracles were not included in the dataset as the data starts after Jesus died and many biblical events had already passed. 
+
+The dataset has data for over 2000 years. This causes historical artifacts to crop up like ancient Alexandria or Constantinople. A lot of cleaning and interpretation had to be done after scraping the data to pull conclusions. 
+
+There are multiple kinds of miracle approvals. Some are approved with conditions; some are approved by bishops or smaller sects of Catholicism. For our work, we treated anything that was approved by anyone as approved. 
+
+**Background on Catholicism:**
+
+- The catholic church was only founded at or around the death of Jesus Christ and thus that is when miracles started being recorded. It was also not always the juggernaut it is now. Today, about 50% of Christians are Catholic. Catholicism started to gain momentum around 400 years after the churches founding when the Roman Empire set Catholicism as the dominant religion. From Rome Catholicism spread to the rest of Europe. 
+
+- The Catholic church has undergone many dogma changes during its time. As new information comes to light and the world changes, the Catholic church has to adapt. Events like the dogma of Immaculate Conception stemmed from theologists needing an explanation for how a woman of sin (Mary) could birth Jesus, a baby absolved of sin. The logical answer was that Mary must also have been free of sin. Dogma changes like this led to increased religious activity around the world and debate. 
+
+- Each pope influences how the Catholic church behaves. For example, pope Urban II started the crusades whereas pope Francis of recent history called for peace and unity. This means that the Catholic church needs to be analyzed as an evolving entity rather than an institution with a fixed doctrine. 
+
+- A great timeline of Christian history that was used for labelling events in this assignment can be found here: <http://christianityinview.com/timeline.html>. 
+
+Dataset Background:
+
+**Variables:**
+
+- Event_ID, basically just a counter of the type of miracles in chronological order
+
+- Category: one of 6 miracle types
+
+- City
+
+- Country
+
+- Person involved (person who experienced the miracle)
+
+- Title (title of person experiencing the miracle)
+
+- Details (notes about the miracle)
+
+- Approval status (did the catholic church approve this is a miracle + notes)
+
+- Source reference (where the data was scraped from)
+
+# Types of Miracles
+
+```{r EDA}
+catholic_miracles |>
+  ggplot(
+    aes(
+      x = century,
+      y = category
+    )
+  ) +
+  geom_jitter() + 
+  geom_vline(
+    xintercept = 19.54,
+    linetype = "dashed",
+  ) + 
+  annotate(
+    "text",
+    x = 21.1,
+    y = 2.2,
+    angle = 72,
+    label = "Immaculate Conception"
+  ) + 
+  geom_vline(
+    xintercept = 0.33,
+    linetype = "dashed",
+  ) +
+  annotate(
+    "text",
+    x = 1.33,
+    y = 2.5,
+    angle = 72,
+    label = "Death of Christ"
+  )
+```
+
+Observations:
+
+1.  No Lourdes healing miracles appear until about the 18th century.
+2.  No incorrupt body miracles appear until about the 11th century.
+3.  Marian apparitions appear to be the most common miracles but come in spurts.
+4.  The number of Marian Apparitions after the Catholic church declares the dogma of immaculate conception skyrockets.
+5.  General miracles also happen much more frequently right after the death of christ.
+
+# Miracles Over Time
+
+```{r}
+# number of reported miracles over time
+
+df_miracles %>%
+  ggplot(aes(
+    x = year
+  )) +
+  geom_histogram(binwidth = 10) +
+  labs(
+    title = "Reported miracles by decade",
+    x = "Year",
+    y = "Miracles"
+  )
+```
+
+Observations:
+
+1.  Data is really spiky, some years have no miracles, data should be smoothed in further graphs.
+2.  From about 0 CE to \~1000 CE miracles were incredibly uncommon. After \~1000 there is a pretty steady upward trend until the modern day.
+3.  The most miracles experienced in 1 year happened almost right after the death of christ and the second most is almost 2000 years later in the late 1900s.
+
+Timeline (reported miracles over time, then separated by approval status, then just the approved)
+
+```{r}
+# miracles by decade (approved (any type), not approved)
+
+df_miracles_app %>%
+  ggplot(aes(
+    x = year,
+    fill = approved
+  )) +
+  geom_histogram(binwidth = 50, position = "dodge") +
+  labs(
+    title = "Miracles by half century",
+    x = "Year",
+    y = "Miracles",
+    fill = "Legend"
+  ) +
+  scale_fill_discrete(labels = c("Rejected", "Approved"))
+```
+
+# Dogma Changes
+
+```{r}
+miracles_approved <- catholic_miracles |>
+  mutate(approved = if_else(
+    str_detect(coalesce(approval_status, ""), 
+               regex("approved", ignore_case = TRUE)),
+    "Approved", "Not approved"
+  ))
+
+miracles_approved |>
+  mutate(decade = floor(year / 5) * 5) |>
+  count(
+    decade, 
+    approved, 
+    name = "miracles"
+    ) |>
+  complete(
+    decade = seq(min(decade), 
+                 max(decade), 5), 
+    approved,
+           fill = list(miracles = 0)
+    ) |>
+  ggplot(
+    aes(
+      x = decade, 
+      y = miracles, 
+      colour = approved)
+    ) +
+  xlim(1500,2000) +
+  geom_line(size = 0.7) +
+  geom_vline(
+    xintercept = c(1854, 1870, 1950, 1962, 1983),
+    linewidth = 1,
+    alpha = 0.2
+    
+  )
+  labs(
+    title = "Approved vs Unnaproved Miracles by Half-Decade",
+       x = "Year", 
+       y = "Miracles per decade", 
+       colour = NULL
+    ) +
+  theme_minimal() 
+  
+  # Dogma Changes:
+  # Immaculate Conception (1854)
+  # Papal Infalability (1870)
+  # Assumption of Mary (1950)
+  # Major Catholic Church Reforms (1963-5)
+  # Revised Code of Cannon Law (1983)
+
+```
+
+Observations:
+
+1.  Dogma changes, especially related to the virgin mary, have an incredibly large effect on the number of reported miracles.
+2.  Dogma changes appear to also allign with fewer approved miracles.
+3.  General upheaval seems to lead to more religious activity.
+
+# Miracles vs World Prosperity
+
+World GDP per person (2011 dollars) from the Maddison Project Database 2023. Data before 1820 is sparse and usually an educated guess.
+
+```{r prosperity}
+world_gdp <- read_csv("./data/world_gdppc.csv")
+
+miracles_50 <- catholic_miracles |>
+  filter(!is.na(year)) |>
+  count(year = floor(year / 10) * 10, name = "value") |>
+  complete(year = full_seq(year, 10), fill = list(value = 0)) |>
+  mutate(measure = "Miracles per decade")
+
+gdp <- world_gdp |>
+  transmute(year, value = gdppc, measure = "World GDP per person (2011 $)")
+
+bind_rows(miracles_50, gdp) |>
+  filter(year >= 1500) |>
+  ggplot(
+    aes(
+      x = year,
+      y = value
+    )
+  ) +
+  geom_line() +
+  geom_point(size = 0.5) +
+  facet_wrap(
+    ~ measure,
+    ncol = 1,
+    scales = "free_y"
+  ) +
+  labs(
+    title = "Catholic miracles and world prosperity since 1500",
+    x = "Year",
+    y = NULL
+  ) +
+  theme_minimal()
+```
+
+# The Influence of the Papacy
+
+```{r}
+# color background by pope (alternating grey?)
+# gen timeline
+
+
+df_popes_shaded <- df_popes %>%
+  slice(seq(1, n(), by = 2))
+  
+df_miracles_app %>%
+  mutate(decade = floor(year / 10) * 10) %>%
+  count(
+    decade,
+    approved,
+    name = "miracles"
+  ) %>%
+  complete(
+    decade = seq(min(decade), max(decade), 10),
+    approved, fill = list(miracles = 0)
+  ) %>%
+  ggplot(aes(
+    x = decade,
+    y = miracles, 
+    color = approved
+  )) +
+  geom_line(size = 0.7) +
+  labs(
+    title = "Miracles by decade",
+    x = "Year",
+    y = "Miracles",
+    color = "Legend"
+  ) +
+  scale_color_discrete(labels = c("Rejected", "Approved")) +
+  geom_rect(
+    data = df_popes_shaded,
+    aes(
+      xmin = Start_date,
+      xmax = End_year,
+      ymin = -Inf,
+      ymax = Inf
+    ),
+    inherit.aes = FALSE,
+    fill = "darkgray",
+    alpha = 0.2
+  ) +
+  geom_line()
+```
+
+Observations:
+
+1.  Reigns of popes can be very short
+2.  hard to decipher patterns across all of the time data
+
+```{r}
+min_yr <- 1500
+max_yr <- 1700
+
+df_miracles_app %>%
+  mutate(decade = floor(year / 10) * 10) %>%
+  count(
+    decade,
+    approved,
+    name = "miracles"
+  ) %>%
+  complete(
+    decade = seq(min(decade), max(decade), 10),
+    approved, fill = list(miracles = 0)
+  ) %>%
+  filter(decade >= min_yr & decade <= max_yr) %>%
+  ggplot(aes(
+    x = decade,
+    y = miracles, 
+    color = approved
+  )) +
+  geom_line(size = 0.7) +
+  labs(
+    title = "Miracles by decade",
+    x = "Year",
+    y = "Miracles",
+    color = "Legend"
+  ) +
+  scale_color_discrete(labels = c("Rejected", "Approved")) +
+  geom_rect(
+    data = df_popes_shaded %>% filter(Start_date > min_yr & Start_date < max_yr),
+    aes(
+      xmin = Start_date,
+      xmax = End_year,
+      ymin = -Inf,
+      ymax = Inf
+    ),
+    inherit.aes = FALSE,
+    fill = "darkgray",
+    alpha = 0.2
+  ) +
+  geom_line()
+```
+
+Observations:
+
+- Some popes' reigns overlapped with large spikes in miracles reported or approved while others experienced minimal change or even declines.
+
+- The data suggests that the simple act of a new pope coming into power does not correlate with increased miracles but more the actions of the specific pope. 
+
+- As such it is hard to draw any general trends about the reign of popes and the number of miracles. It is better to analyze the specific policies of popes like dogma changes which did correlate with spikes in miracles. 
+
+- There were also so many popes since miracles started being recorded, which adds extra difficulty in finding trends. 
+
+# Geography of Miracles
+
+Geographic maps
+
+```{r}
+world_coords <- map_data("world")
+
+country_counts <- df_miracles_app %>%
+  filter(approved == TRUE) %>%
+  group_by(country) %>%
+  summarise(
+    total_events = n(),
+    .groups = "drop"
+  )
+
+# combine country_counts with world_coords to get coordinates by country
+df_ctry_ct <-
+  left_join(world_coords, country_counts, by = c("region" = "country")) %>%
+  mutate(total_events = replace_na(total_events, 0))
+
+# used chatGPT to help here bc I tried to combine two plots based
+# on a stack example, but ran into several difficulties
+df_ctry_ct %>%
+  ggplot(aes(
+    x = long,
+    y = lat,
+    group = group
+  )) +
+  geom_polygon(
+    data = df_ctry_ct %>% filter(total_events > 0),
+    aes(fill = total_events),
+    color = "black"
+  ) +
+  geom_polygon(
+    data = df_ctry_ct %>% filter(total_events == 0),
+    fill = "gray",
+    color = "black"
+  ) +
+  scale_fill_viridis_c() +
+  labs(
+    title = "Total Aproved Miracles by Country",
+    x = "Longitude",
+    y = "Latitude",
+    fill = "Num. Miracles"
+  )
+```
+
+Observations:
+
+1.  Strong concentration in Italy, which notably houses the Vatican, and is a modern center of Catholicism.
+2.  Most general presence in Europe. Minimal data from Africa and Asia.
+3.  Pattern relating to colonization? and the Empires?
+
+```{r}
+
+plot_data <- df_miracles_app %>%
+  filter(approved == TRUE) %>%
+  mutate(decade = floor(year / 100) * 100) %>%
+  # Count miracles by decade and country
+  count(decade, country) %>%
+  group_by(decade) %>%
+  # Keep the top 3 countries within each decade
+  mutate(
+    country_group = if_else(
+      min_rank(desc(n)) <= 3,
+      country,
+      "Other"
+    )
+  ) %>%
+  ungroup() %>%
+  # Combine all remaining countries into Other
+  group_by(decade, country_group) %>%
+  summarise(n = sum(n), .groups = "drop")
+
+plot_data <- plot_data %>%
+  mutate(country_group = forcats::fct_relevel(country_group, "Other", after = Inf))
+
+# Create the plot
+ggplot(plot_data, aes(
+  x = factor(decade),
+  y = n,
+  fill = country_group
+)) +
+  geom_col() +
+  labs(
+    x = "Decade",
+    y = "Number of approved miracles",
+    fill = "Country",
+    title = "Approved Miracles by Decade and Country",
+    subtitle = "Top three contributing countries per decade; all others grouped"
+  ) +
+  theme_minimal() +
+  theme(
+    axis.text.x = element_text(angle = 45, hjust = 1)
+  )
+
+```
+
+Observations:
+
+1.  Trying to look at the contributions of specific countries over time (since italy was so dominant)
+2.  Very mediterranean centric starting around \~1000
+3.  Mixed bag 100-900
+
+# Italy's Influence
+
+```{r}
+# zoom in on italy
+df_miracles_app %>%
+  filter(country == "Italy") %>%
+  mutate(decade = floor(year / 10) * 10) %>%
+  count(
+    decade,
+    approved,
+    name = "miracles"
+  ) %>%
+  complete(
+    decade = seq(min(decade), max(decade), 10),
+    approved, fill = list(miracles = 0)
+  ) %>%
+  ggplot(aes(
+    x = decade,
+    y = miracles, 
+    color = approved
+  )) +
+  geom_line(size = 0.7)
+```
+
+```{r}
+# no italy
+df_miracles_app %>%
+  filter(country != "Italy") %>%
+  mutate(decade = floor(year / 10) * 10) %>%
+  count(
+    decade,
+    approved,
+    name = "miracles"
+  ) %>%
+  complete(
+    decade = seq(min(decade), max(decade), 10),
+    approved, fill = list(miracles = 0)
+  ) %>%
+  ggplot(aes(
+    x = decade,
+    y = miracles, 
+    color = approved
+  )) +
+  geom_line(size = 0.7)
+```
+
+Observations:
+
+1.  Trying to isolate the influence of italy
+2.  can see that italy really drives some spikes (general approved miracles 100-900, and right before 1500)
+
+```{r}
+df_miracles_app %>%
+  filter(country != "Italy") %>%
+  mutate(decade = floor(year / 10) * 10) %>%
+  count(
+    decade,
+    approved,
+    name = "miracles"
+  ) %>%
+  complete(
+    decade = seq(min(decade), max(decade), 10),
+    approved, fill = list(miracles = 0)
+  ) %>%
+  filter(decade > 1500 & decade < 1700) %>%
+  ggplot(aes(
+    x = decade,
+    y = miracles, 
+    color = approved
+  )) +
+  geom_line(size = 0.7)
+```
+
+# France and the 1600 Spike
+
+```{r}
+france1 <- df_miracles_app %>%
+  filter(country == "France") %>%
+  count(
+    year,
+    approved,
+    name = "miracles"
+  ) %>%
+  filter(year > 1550 & year < 1650) %>%
+  ggplot(aes(
+    x = year,
+    y = miracles, 
+    color = approved
+  )) +
+  geom_point(size = 1.2)
+
+```
+
+Observations:
+
+1.  France drives the 1600 spike – religious wars, sympathetic king appointed
+
+```{r}
+france1 <- df_miracles_app %>%
+  filter(country == "France") %>%
+  count(
+    year,
+    approved,
+    name = "miracles"
+  ) %>%
+  filter(year > 1580 & year < 1630)
+
+france1
+
+```
+
+```{r}
+spike_1600 <- df_miracles_app %>%
+  mutate(decade = floor(year / 10) * 10) %>%
+  count(
+    country,
+    decade,
+    approved,
+    name = "miracles"
+  ) %>%
+  filter(decade == 1600) %>%
+  arrange(desc(miracles))
+
+spike_1600
+```
+
+# 1850-2000 Spike
+
+Zoom in on 1850-200 spike
+
+```{r}
+# look at 1850-2000 spike
+df_miracles_app %>%
+  #filter(country != "France") %>%
+  mutate(decade = floor(year / 10) * 10) %>%
+  count(
+    decade,
+    approved,
+    name = "miracles"
+  ) %>%
+  complete(
+    decade = seq(min(decade), max(decade), 10),
+    approved, fill = list(miracles = 0)
+  ) %>%
+  filter(decade >1800) %>%
+  ggplot(aes(
+    x = decade,
+    y = miracles, 
+    color = approved
+  )) +
+  geom_line(size = 0.7)
+```
+
+```{r}
+# look at 1850-2000 spike (year, not decade)
+df_miracles_app %>%
+  #filter(country != "France") %>%
+  count(
+    year,
+    approved,
+    name = "miracles"
+  ) %>%
+  filter(year >1800) %>%
+  ggplot(aes(
+    x = year,
+    y = miracles, 
+    color = approved
+  )) +
+  geom_line(size = 0.7) +
+  geom_vline(xintercept = c(1954)) # first saint in 242 years. italian. italian phenomenon
+```
+
+Observations:
+
+1.  STRONG correlation to the sainthood of the italian boy
+
+```{r}
+df_miracles_app %>%
+  filter(country != "Italy") %>%
+  count(
+    year,
+    approved,
+    name = "miracles"
+  ) %>%
+  filter(year >1800) %>%
+  ggplot(aes(
+    x = year,
+    y = miracles, 
+    color = approved
+  )) +
+  geom_line(size = 0.7)
+```
+
+Observations:
+
+1.  Primarily reports of miracles from italians - notice lack of dramatic spike when italy is removed from the data set
+2.  religious ferver? people being opportunistic? nationalism?

@@ -27,7 +27,7 @@ The data is not a comprehensive list of all Catholic miracles. The data set cont
 The data contains the following variables:
 
 | Variable name | Data type | Description |
-|------------------|------------------|-------------------------------------|
+|----|----|----|
 | event_id | character | Unique identifier combining category prefix and sequence number (e.g., MAR_0001, EUC_1500). |
 | category | character | Type of miracle: Marian Apparition, Eucharistic Miracle, Miraculous Image, Incorrupt Body, Lourdes Healing, or Stigmata. |
 | year | double | Year the event occurred (or death year for incorrupt bodies). |
@@ -238,7 +238,7 @@ miracles_50 <- df_miracles %>%
 
 gdp <- df_world_gdp %>%
   transmute(
-    Year, 
+    year, 
     value = gdppc, 
     measure = "World GDP per person (2011 $)"
   )
@@ -340,8 +340,15 @@ Observations:
 ```{r}
 
 df_popes_shaded <- df_popes %>%
+  # drop the blank and source URL rows at the bottom of the file
+  filter(str_detect(`Start date`, "^[0-9]+$")) %>%
+  mutate(
+    Start_year = as.numeric(`Start date`),
+    End_year = as.numeric(`End date`)
+  ) %>%
+  # shade every other pope
   slice(seq(1, n(), by = 2))
-  
+
 df_miracles_approved %>%
   mutate(decade = floor(year / 10) * 10) %>%
   count(
